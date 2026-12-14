@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Smart Files">
+<meta name="theme-color" content="rgb(88,86,214)">
+<title>Smart Files</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%235856d6'/%3E%3Cpath d='M18 22h12l4 4h12v18H18z' fill='white'/%3E%3C/svg%3E">
+<style>
+  :root { color-scheme: light dark; --bg:#f2f3f7; --card:#fff; --fg:#111318; --mut:#6b7280; --acc:#1d6ff2; --ok:#16a34a; --warn:#d97706; --bad:#dc2626; --line:#e6e8ee; --soft:#eef3fe; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0c0d10; --card:#17181c; --fg:#f3f4f6; --mut:#9ca3af; --line:#26282e; --soft:#16233a; } }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",sans-serif; background:var(--bg); color:var(--fg); }
+  main { max-width:680px; margin:0 auto; padding:max(18px, env(safe-area-inset-top)) 16px 80px; }
+  header { display:flex; align-items:center; gap:12px; margin:6px 0 18px; }
+  .logo { width:44px; height:44px; border-radius:12px; background:linear-gradient(180deg,#5856d6,#3428a0); display:grid; place-items:center; flex:none; box-shadow:0 4px 14px rgba(88,86,214,.35); }
+  .logo svg { width:26px; height:26px; }
+  h1 { font-size:22px; margin:0; letter-spacing:-.01em; }
+  .pill { display:inline-flex; align-items:center; gap:6px; font-size:13px; color:var(--mut); }
+  .dot { width:8px; height:8px; border-radius:50%; background:var(--mut); flex:none; }
+  .dot.on { background:var(--ok); box-shadow:0 0 0 3px rgba(22,163,74,.18); }
+  .dot.wait { background:var(--warn); animation:pulse 1.2s infinite; }
+  .dot.bad { background:var(--bad); }
+  @keyframes pulse { 50% { opacity:.35; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; margin-bottom:14px; }
+  .card h2 { font-size:15px; margin:0 0 10px; display:flex; align-items:center; gap:8px; }
+  .card h2 .sp { flex:1; }
+  .mut { color:var(--mut); font-size:13px; }
+  button, a.btn { font:inherit; font-size:15px; border:0; border-radius:10px; padding:8px 14px; background:var(--acc); color:#fff; text-decoration:none; cursor:pointer; display:inline-flex; align-items:center; gap:6px; white-space:nowrap; }
+  button.ghost, a.ghost { background:transparent; color:var(--acc); border:1px solid var(--line); }
+  button.link { background:none; color:var(--acc); padding:4px 6px; font-size:14px; }
+  button.x { background:none; color:var(--mut); padding:4px 8px; font-size:18px; line-height:1; }
+  .row { display:flex; align-items:center; gap:12px; padding:10px 0; border-top:1px solid var(--line); }
+  .row:first-child { border-top:0; }
+  .grow { flex:1; min-width:0; }
+  .name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .ico { width:38px; height:38px; border-radius:9px; background:var(--soft); display:grid; place-items:center; flex:none; font-size:18px; overflow:hidden; }
+  .ico img { width:100%; height:100%; object-fit:cover; }
+  .bar { height:5px; background:var(--line); border-radius:3px; overflow:hidden; margin-top:5px; }
+  .bar i { display:block; height:100%; width:0; background:var(--acc); transition:width .25s; }
+  .st { font-size:13px; color:var(--mut); }
+  .st.ok { color:var(--ok); } .st.bad { color:var(--bad); }
+  .drop { border:2px dashed var(--line); border-radius:14px; padding:26px 16px; text-align:center; color:var(--mut); transition:.15s; }
+  .drop.over { border-color:var(--acc); background:var(--soft); color:var(--acc); }
+  .me { display:flex; align-items:center; gap:10px; }
+  .me input, .code input { font:inherit; flex:1; min-width:0; padding:9px 11px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--fg); }
+  .code input { text-transform:uppercase; letter-spacing:4px; font-family:ui-monospace,Menlo,monospace; font-size:20px; text-align:center; }
+  .empty { text-align:center; padding:18px 6px; color:var(--mut); font-size:14px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(96px,1fr)); gap:6px; margin-top:8px; }
+  .grid img { width:100%; aspect-ratio:1; object-fit:cover; border-radius:8px; background:var(--line); }
+  dialog { border:0; border-radius:18px; padding:22px; max-width:420px; width:calc(100% - 32px); background:var(--card); color:var(--fg); box-shadow:0 20px 60px rgba(0,0,0,.3); }
+  dialog::backdrop { background:rgba(0,0,0,.35); }
+  dialog input { font:inherit; width:100%; padding:11px 12px; border-radius:11px; border:1px solid var(--line); background:var(--bg); color:var(--fg); margin:12px 0 14px; }
+  .hide { display:none !important; }
+  .banner { background:var(--soft); border-radius:12px; padding:12px 14px; font-size:14px; margin-bottom:14px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10v6M9 13l3 3 3-3"/></svg></div>
+    <div class="grow">
+      <h1>Smart Files</h1>
+      <div class="pill"><span class="dot wait" id="dot"></span><span id="status">Starting…</span></div>
+    </div>
+  </header>
+
+  <div class="card hide" id="codeCard">
+    <h2>Enter the code from the iPhone</h2>
+    <div class="code me"><input id="codeInput" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="ABCD2345"><button id="codeGo" type="button">Open</button></div>
+    <p class="mut" style="margin:10px 0 0">Or open the link the sender shared with you.</p>
+  </div>
+
+  <div id="app" class="hide">
+    <div class="banner hide" id="banner"></div>
+
+    <div class="card">
+      <div class="me">
+        <span class="mut">This device</span>
+        <strong class="grow name" id="myname">…</strong>
+        <button class="link" id="renameBtn" type="button">Rename</button>
+      </div>
+      <div class="me hide" id="renameBox" style="margin-top:10px">
+        <input id="renameInput" maxlength="40" autocomplete="off">
+        <button id="renameSave" type="button">Save</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="sp">From <span class="phone">the iPhone</span></span>
+        <button class="ghost hide" id="folderBtn" type="button">Save into a folder…</button>
+      </h2>
+      <div id="incoming"></div>
+      <div class="empty" id="incomingEmpty">Files from the iPhone appear here and download by themselves.</div>
+      <div class="grid hide" id="photoGrid"></div>
+      <p class="mut hide" id="iosHint">Touch and hold a photo, then choose <b>Save to Photos</b>. Other files: tap <b>Save</b>.</p>
+      <p class="mut hide" id="folderName" style="margin:8px 0 0"></p>
+    </div>
+
+    <div class="card">
+      <h2>Send to <span class="phone">the iPhone</span></h2>
+      <div class="drop" id="drop">
+        <div style="font-size:28px;line-height:1">⇪</div>
+        <div style="margin:6px 0 12px">Drop files here</div>
+        <button id="pick" type="button">Choose files</button>
+        <input type="file" id="fileInput" multiple hidden>
+      </div>
+      <div id="uplist"></div>
+    </div>
+    <p class="mut" style="text-align:center">Files go directly between the devices, encrypted. Keep this page open until they finish.</p>
+  </div>
+</main>
+
+<dialog id="nameDlg">
+  <h2 style="margin:0 0 6px;font-size:19px">Name this device</h2>
+  <div class="mut">This is how it appears on the sender's iPhone. Browsers can't read the name set in your device's settings, so type it once.</div>
+  <input id="nameInput" maxlength="40" autocomplete="off">
+  <button id="nameSave" type="button" style="width:100%;justify-content:center;padding:11px">Continue</button>
+</dialog>
+
+<script src="peerjs.min.js"></script>
+<script src="p2p.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  function sget(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function sset(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function rand(n) { var a = 'abcdefghijkmnopqrstuvwxyz23456789', s = ''; for (var i = 0; i < n; i++) s += a[Math.floor(Math.random() * a.length)]; return s; }
+  function fmt(n) { var u = ['B','KB','MB','GB','TB'], i = 0; while (n >= 1000 && i < u.length - 1) { n /= 1000; i++; } return n.toFixed(i ? 1 : 0) + ' ' + u[i]; }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  var UA = navigator.userAgent;
+  var IOS = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
+  var ANDROID = /Android/.test(UA);
+  var APPLE = IOS || /Macintosh/.test(UA);
+  function guess() {
+    if (/iPhone|iPod/.test(UA)) return ['iphone', 'iPhone'];
+    if (IOS) return ['ipad', 'iPad'];
+    if (ANDROID) {
+      var m = UA.match(/Android [\d.]+; ([^;)]+)/);
+      var model = m && m[1] ? m[1].trim() : '';
+      if (model === 'K' || model === 'wv' || /^[a-z]{2}-[a-z]{2}$/i.test(model)) model = '';
+      return ['android', model || (/Mobile/.test(UA) ? 'Android phone' : 'Android tablet')];
+    }
+    if (/CrOS/.test(UA)) return ['chromebook', 'Chromebook'];
+    if (/Windows/.test(UA)) return ['windows', 'Windows PC'];
+    if (/Macintosh/.test(UA)) return ['mac', 'Mac'];
+    if (/Linux/.test(UA)) return ['linux', 'Linux PC'];
+    return ['other', 'My device'];
+  }
+
+  // Room code from the link: …/sf/#ABCD2345 (or ?r=ABCD2345)
+  function codeFromURL() {
+    var h = (location.hash || '').replace('#', '');
+    if (/^[A-Za-z2-9]{8}$/.test(h)) return h.toUpperCase();
+    var qp = new URLSearchParams(location.search).get('r');
+    return qp && /^[A-Za-z2-9]{8}$/.test(qp) ? qp.toUpperCase() : '';
+  }
+  var CODE = codeFromURL();
+  window.addEventListener('hashchange', function () { if (codeFromURL() !== CODE) location.reload(); });
+
+  var DEV = sget('sf.dev'); if (!DEV) { DEV = rand(16); sset('sf.dev', DEV); }
+  var NAME = sget('sf.name') || '';
+  var got = []; try { got = JSON.parse(sget('sf.got') || '[]'); } catch (e) {}
+  function hasGot(k) { return got.indexOf(k) >= 0; }
+  function addGot(k) { if (!hasGot(k)) { got.push(k); if (got.length > 2000) got = got.slice(-2000); sset('sf.got', JSON.stringify(got)); } }
+
+  var PHONE = 'the iPhone';
+  function setPhone(p) {
+    if (!p) return; PHONE = p;
+    Array.prototype.forEach.call(document.querySelectorAll('.phone'), function (e) { e.textContent = p; });
+  }
+  function setStatus(text, cls) { $('status').textContent = text; $('dot').className = 'dot ' + (cls || 'wait'); }
+  function banner(text) { var b = $('banner'); if (text) { b.textContent = text; b.classList.remove('hide'); } else b.classList.add('hide'); }
+
+  // ---------- saving ----------
+  var swReady = null;
+  if ('serviceWorker' in navigator && !IOS && window.isSecureContext) {
+    swReady = navigator.serviceWorker.register('sw.js').then(function () { return navigator.serviceWorker.ready; }).catch(function () { return null; });
+  }
+  var dirHandle = null;
+
+  function anchorDownload(url, name) {
+    var a = document.createElement('a'); a.href = url; a.download = name; a.style.display = 'none';
+    document.body.appendChild(a); a.click(); setTimeout(function () { a.remove(); }, 2000);
+  }
+
+  async function makeSink(meta) {
+    var row = rows[meta.k];
+    if (dirHandle) {
+      var fh = await dirHandle.getFileHandle(meta.name, { create: true });
+      var w = await fh.createWritable();
+      return { write: function (b) { return w.write(b); }, close: function () { return w.close(); }, abort: function () { try { w.abort(); } catch (e) {} }, where: 'Saved to ' + dirHandle.name };
+    }
+    if (swReady && navigator.serviceWorker.controller && meta.size > 20 * 1024 * 1024) {
+      var ch = new MessageChannel();
+      var readyP = new Promise(function (r) { ch.port1.onmessage = function (e) { if (e.data === 'ready') r(); }; });
+      navigator.serviceWorker.controller.postMessage({ t: 'open', id: meta.k, name: meta.name, size: meta.size }, [ch.port2]);
+      await readyP;
+      var fr = document.createElement('iframe'); fr.hidden = true; fr.src = 'dl/' + encodeURIComponent(meta.k);
+      document.body.appendChild(fr);
+      return {
+        write: function (b) { ch.port1.postMessage(b, [b]); },
+        close: function () { ch.port1.postMessage('end'); setTimeout(function () { fr.remove(); }, 60000); },
+        abort: function () { ch.port1.postMessage('abort'); fr.remove(); },
+        where: 'Saved to Downloads'
+      };
+    }
+    var parts = [];
+    return {
+      write: function (b) { parts.push(b); },
+      abort: function () { parts = []; },
+      close: function () {
+        var blob = new Blob(parts, { type: mimeOf(meta.name) }); parts = [];
+        var url = URL.createObjectURL(blob);
+        if (IOS) {
+          if (meta.kind === 'photo') {
+            var img = document.createElement('img'); img.src = url; img.alt = meta.name;
+            $('photoGrid').insertBefore(img, $('photoGrid').firstChild); $('photoGrid').classList.remove('hide');
+            if (row) { var ic = row.el.querySelector('.ico'); ic.innerHTML = ''; var t = document.createElement('img'); t.src = url; ic.appendChild(t); }
+          }
+          $('iosHint').classList.remove('hide');
+          if (row) { var a = row.el.querySelector('.save'); a.href = url; a.setAttribute('download', meta.name); a.classList.remove('hide'); }
+        } else {
+          anchorDownload(url, meta.name);
+          setTimeout(function () { URL.revokeObjectURL(url); }, 300000);
+        }
+      },
+      where: IOS ? 'Ready' : 'Saved to Downloads'
+    };
+  }
+  function mimeOf(n) {
+    var e = (n.split('.').pop() || '').toLowerCase();
+    return { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', heic: 'image/heic', gif: 'image/gif', webp: 'image/webp', mp4: 'video/mp4', mov: 'video/quicktime', pdf: 'application/pdf' }[e] || 'application/octet-stream';
+  }
+
+  // ---------- rows ----------
+  var rows = {};
+  function icon(f) { return f.kind === 'photo' ? '🖼️' : f.kind === 'video' ? '🎬' : /\.pdf$/i.test(f.name) ? '📕' : /\.zip$/i.test(f.name) ? '🗜️' : '📄'; }
+  function rowFor(f) {
+    if (rows[f.k]) { rows[f.k].f = f; return rows[f.k]; }
+    var el = document.createElement('div'); el.className = 'row';
+    el.innerHTML = '<div class="ico"></div><div class="grow"><div class="name"></div><div class="bar hide"><i></i></div><div class="st"></div></div><a class="btn ghost save hide">Save</a><button class="link again hide" type="button">Again</button>';
+    el.querySelector('.name').textContent = f.name;
+    el.querySelector('.ico').textContent = icon(f);
+    el.querySelector('.again').onclick = function () { removeGot(f.k); enqueue(f); };
+    $('incoming').insertBefore(el, $('incoming').firstChild);
+    $('incomingEmpty').classList.add('hide');
+    rows[f.k] = { f: f, el: el };
+    return rows[f.k];
+  }
+  function removeGot(k) { got = got.filter(function (x) { return x !== k; }); sset('sf.got', JSON.stringify(got)); }
+  function setRow(k, text, cls, pct) {
+    var r = rows[k]; if (!r) return;
+    var st = r.el.querySelector('.st'); st.textContent = text; st.className = 'st' + (cls ? ' ' + cls : '');
+    var bar = r.el.querySelector('.bar');
+    if (pct == null) bar.classList.add('hide'); else { bar.classList.remove('hide'); bar.firstChild.style.width = Math.round(pct * 100) + '%'; }
+  }
+  function removeRows(keys) {
+    keys.forEach(function (k) { var r = rows[k]; if (r) { r.el.remove(); delete rows[k]; } });
+    if (!Object.keys(rows).length) $('incomingEmpty').classList.remove('hide');
+  }
+
+  // ---------- receiving ----------
+  var link = null, queue = [], busy = false, unseen = 0, speedT = {};
+  function enqueue(f) {
+    rowFor(f);
+    if (queue.some(function (x) { return x.k === f.k; })) return;
+    setRow(f.k, 'Waiting… · ' + fmt(f.size));
+    queue.push(f); pump();
+  }
+  function onList(files) {
+    files.forEach(function (f) {
+      rowFor(f);
+      var r = rows[f.k];
+      if (hasGot(f.k)) { setRow(f.k, 'Already on this device', 'ok'); r.el.querySelector('.again').classList.remove('hide'); }
+      else enqueue(f);
+    });
+    if (document.hidden && files.length) { unseen += files.length; document.title = '(' + unseen + ') Smart Files'; }
+  }
+  async function pump() {
+    if (busy) return; busy = true;
+    while (queue.length) {
+      var f = queue[0];
+      if (!rows[f.k]) { queue.shift(); continue; }
+      if (!link || !online) { await sleep(800); continue; }
+      speedT[f.k] = { t: Date.now(), b: 0 };
+      setRow(f.k, 'Starting…', null, 0);
+      var heic = /\.(heic|heif)$/i.test(f.name);
+      var ok = await link.fetchFile(f, heic && !APPLE);
+      if (ok) {
+        queue.shift();
+        addGot(f.k);
+        var r = rows[f.k];
+        if (r) { setRow(f.k, (r.where || 'Saved') + ' ✓', 'ok'); r.el.querySelector('.again').classList.remove('hide'); }
+      } else if (!rows[f.k]) {
+        queue.shift();                          // cancelled by the sender
+      } else {
+        await sleep(1500);                      // connection dropped: try again
+      }
+    }
+    busy = false;
+  }
+
+  // ---------- connection ----------
+  var online = false;
+  function connect() {
+    $('app').classList.remove('hide');
+    $('myname').textContent = NAME;
+    setStatus('Connecting…');
+    link = new window.SFGuest({
+      room: CODE, id: DEV, name: NAME, plat: guess()[0],
+      sink: function (meta) {
+        return makeSink(meta).then(function (s) { if (rows[meta.k]) rows[meta.k].where = s.where; return s; });
+      },
+      on: function (ev, d) {
+        if (ev === 'state') {
+          online = d.state === 'connected';
+          if (d.state === 'connected') { setStatus('Connected to ' + PHONE, 'on'); banner(''); }
+          else if (d.state === 'phone-away') { setStatus('Waiting for ' + PHONE + '…'); banner('The sender’s iPhone is not connected right now. Files start as soon as Smart Files is open on it.'); }
+          else if (d.state === 'failed') { setStatus('Couldn’t connect', 'bad'); banner('A direct connection couldn’t be made between these networks. Trying again…'); }
+          else if (d.state === 'removed') { setStatus('The sender stopped sharing', 'bad'); }
+          else if (d.state === 'offline') { setStatus('Reconnecting…'); }
+          else setStatus('Connecting…');
+        } else if (ev === 'hello') { setPhone(d.phone); if (online) setStatus('Connected to ' + PHONE, 'on'); onList(d.files || []); }
+        else if (ev === 'files') { onList(d.files || []); }
+        else if (ev === 'missing') {
+          var gone = Object.keys(rows).filter(function (k) { return rows[k].f.id === d.id; });
+          queue = queue.filter(function (x) { return x.id !== d.id; }); removeRows(gone);
+        }
+        else if (ev === 'cancel') { queue = queue.filter(function (x) { return d.keys.indexOf(x.k) < 0; }); removeRows(d.keys); }
+        else if (ev === 'progress') {
+          if (d.finished) return;
+          var s = speedT[d.k]; var sp = s ? d.done / Math.max((Date.now() - s.t) / 1000, 0.1) : 0;
+          setRow(d.k, fmt(d.done) + ' of ' + fmt(d.total) + (sp ? ' · ' + fmt(sp) + '/s' : ''), null, d.total ? d.done / d.total : 0);
+        }
+        else if (ev === 'rejected') { var u = uploads[d.uid]; if (u) u.rejected = true; }
+      }
+    });
+    link.start();
+    setupFolder();
+    pump();
+  }
+
+  // Desktop Chrome / Edge: save into a chosen folder and replace older copies.
+  function setupFolder() {
+    if (!window.showDirectoryPicker || IOS || ANDROID) return;
+    var b = $('folderBtn'); b.classList.remove('hide');
+    b.onclick = async function () {
+      try {
+        dirHandle = await window.showDirectoryPicker({ id: 'smartfiles', mode: 'readwrite' });
+        b.textContent = 'Change folder';
+        $('folderName').textContent = 'Saving into “' + dirHandle.name + '”; files with the same name are replaced.';
+        $('folderName').classList.remove('hide');
+      } catch (e) {}
+    };
+  }
+
+  // ---------- sending to the phone ----------
+  var uploads = {}, upQueue = [], upBusy = false;
+  function upRow(file) {
+    var uid = rand(10);
+    var row = document.createElement('div'); row.className = 'row';
+    row.innerHTML = '<div class="ico"></div><div class="grow"><div class="name"></div><div class="bar hide"><i></i></div><div class="st">Waiting…</div></div><button class="x" type="button" title="Cancel">✕</button>';
+    row.querySelector('.name').textContent = file.name;
+    row.querySelector('.ico').textContent = /^image\//.test(file.type) ? '🖼️' : /^video\//.test(file.type) ? '🎬' : '📄';
+    $('uplist').insertBefore(row, $('uplist').firstChild);
+    var u = { uid: uid, file: file, el: row, cancelled: false, rejected: false };
+    row.querySelector('.x').onclick = function () {
+      u.cancelled = true;
+      upQueue = upQueue.filter(function (x) { return x !== u; });
+      set(u, 'Cancelled', 'bad');
+      row.querySelector('.x').remove();
+    };
+    uploads[uid] = u;
+    return u;
+  }
+  function set(u, t, cls, pct) {
+    var st = u.el.querySelector('.st'); st.textContent = t; st.className = 'st' + (cls ? ' ' + cls : '');
+    var bar = u.el.querySelector('.bar'); if (pct == null) bar.classList.add('hide'); else { bar.classList.remove('hide'); bar.firstChild.style.width = Math.round(pct * 100) + '%'; }
+  }
+  async function pumpUp() {
+    if (upBusy) return; upBusy = true;
+    while (upQueue.length) {
+      var u = upQueue[0];
+      if (u.cancelled) { upQueue.shift(); continue; }
+      if (!online) { set(u, 'Waiting for ' + PHONE + '…'); await sleep(1000); continue; }
+      var t0 = Date.now();
+      var r = await link.send(u.file, u.uid, function (n) {
+        var sp = n / Math.max((Date.now() - t0) / 1000, 0.1);
+        set(u, fmt(n) + ' of ' + fmt(u.file.size) + ' · ' + fmt(sp) + '/s', null, u.file.size ? n / u.file.size : 1);
+      }, function () { return u.cancelled || u.rejected; });
+      if (r === 'ok') { upQueue.shift(); set(u, 'Sent ✓ · ' + fmt(u.file.size), 'ok'); var x = u.el.querySelector('.x'); if (x) x.remove(); }
+      else if (u.rejected) { upQueue.shift(); set(u, 'Cancelled on the iPhone', 'bad'); var y = u.el.querySelector('.x'); if (y) y.remove(); }
+      else if (u.cancelled || r === 'cancelled') { upQueue.shift(); }
+      else { set(u, 'Connection lost, trying again…', 'bad'); await sleep(2000); }
+    }
+    upBusy = false;
+  }
+  function sendAll(list) { for (var i = 0; i < list.length; i++) upQueue.push(upRow(list[i])); pumpUp(); }
+
+  // ---------- wiring ----------
+  $('pick').onclick = function () { $('fileInput').click(); };
+  $('fileInput').onchange = function (e) { sendAll(e.target.files); e.target.value = ''; };
+  var drop = $('drop');
+  ['dragenter', 'dragover'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('over'); }); });
+  ['dragleave', 'drop'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove('over'); }); });
+  drop.addEventListener('drop', function (e) { sendAll(e.dataTransfer.files); });
+  $('renameBtn').onclick = function () { $('renameBox').classList.toggle('hide'); $('renameInput').value = NAME; $('renameInput').focus(); };
+  $('renameSave').onclick = function () {
+    var n = $('renameInput').value.trim().slice(0, 40); if (!n) return;
+    NAME = n; sset('sf.name', n); $('myname').textContent = n; $('renameBox').classList.add('hide');
+    if (link) link.rename(n);
+  };
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { unseen = 0; document.title = 'Smart Files'; } });
+
+  function begin() {
+    if (!CODE) {
+      $('codeCard').classList.remove('hide'); setStatus('Enter a code', '');
+      $('codeGo').onclick = function () {
+        var c = $('codeInput').value.trim().toUpperCase();
+        if (!/^[A-Z2-9]{8}$/.test(c)) { $('codeInput').focus(); return; }
+        location.hash = c;
+      };
+      $('codeInput').onkeydown = function (e) { if (e.key === 'Enter') $('codeGo').click(); };
+      return;
+    }
+    if (!NAME) {
+      var d = $('nameDlg'); $('nameInput').value = guess()[1];
+      $('nameSave').onclick = function () {
+        NAME = $('nameInput').value.trim().slice(0, 40) || guess()[1]; sset('sf.name', NAME);
+        try { d.close(); } catch (e) { d.removeAttribute('open'); }
+        connect();
+      };
+      $('nameInput').onkeydown = function (e) { if (e.key === 'Enter') $('nameSave').click(); };
+      if (d.showModal) d.showModal(); else d.setAttribute('open', '');
+      setTimeout(function () { $('nameInput').select(); }, 50);
+    } else connect();
+  }
+  begin();
+})();
+</script>
+</body>
+</html>
